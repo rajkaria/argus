@@ -1,0 +1,28 @@
+{
+  "title": "Argus",
+  "pages": [
+    "index",
+    "quickstart",
+    "---Concepts---",
+    "architecture",
+    "attestation",
+    "mandates",
+    "reputation",
+    "trust-model",
+    "---For builders---",
+    "agents",
+    "sdk",
+    "venues",
+    "---For depositors---",
+    "depositors",
+    "institutional",
+    "---Operating the protocol---",
+    "decisions",
+    "roadmap",
+    "threat-model",
+    "security",
+    "---Reference---",
+    "glossary",
+    "faq"
+  ]
+}

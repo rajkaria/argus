@@ -1,0 +1,46 @@
+---
+title: Trust model
+description: What you trust when you trust Argus, and what your recourse is when each layer fails.
+---
+
+Argus composes three independent trust assumptions. None is the sole guarantor.
+
+| Layer            | What you trust                                      | Recourse if it fails                                |
+| ---------------- | --------------------------------------------------- | --------------------------------------------------- |
+| **Hardware**     | Intel TDX (via Phala Dstack)                        | Economic stake + governance dispute (14-day window) |
+| **Mathematical** | Mantle rollup security; ERC-8004 uniqueness         | Mantle's security council + on-chain rollback       |
+| **Economic**     | Agent bonds (slashable) + protocol insurance pool   | InsurancePool covers user loss up to per-claim cap  |
+
+## Why three pillars
+
+A hardware bug, a smart-contract exploit, or a runaway agent can each break one pillar. **Two of three intact still keeps depositors whole.** The system is designed so no single failure rises to a custodial loss.
+
+## What we deliberately don't trust
+
+- We **don't** rely on zkML for the trading hot path. zkML is too slow and too narrow for an LLM-driven agent in 2026. We use it (optionally) for model-identity proofs only — see [ADR-0010](/docs/decisions).
+- We **don't** treat any single oracle as authoritative. Every mandate requires ≥ 2 oracles (Pyth + RedStone by default; Chainlink as cross-check for institutional mandates).
+- We **don't** treat the indexer as trusted. The Thompson-sampling allocator commits and reveals; anyone can replicate the math from public attestation history.
+
+## The audit posture
+
+Argus is **self-audited** ([ADR-0010](/docs/decisions#adr-0010)). The bar is engineering, not budget:
+
+- Slither + 4naly3er + Mythril in CI; HIGH = 0 to merge
+- Echidna + Foundry invariants for every state-mutating function
+- halmos symbolic checks on the verifier and slash logic
+- Fork tests for every venue adapter
+- Public bug bounty live before mainnet
+- Internal red-team week every quarter
+- Public second-eye PR review for every change ≥ 200 LoC
+
+The blast-radius mitigation is **AUM caps** — see the [roadmap](/docs/roadmap). Caps lift on a public schedule tied to incident-free milestones, not arbitrary dates.
+
+## Where you can challenge the model
+
+- **Verify any attestation yourself** — the SDK ships an off-chain decoder + verifier that runs identically to the on-chain path
+- **Replicate any reputation score** — open formula, public attestation history
+- **Replicate any allocator weight** — commit-reveal with public inputs
+- **Open a slash challenge** — 14-day window, on-chain dispute mechanism
+- **File a bounty** — see the [security policy](/docs/security)
+
+If our model is wrong, this is how we want to find out.

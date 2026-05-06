@@ -1,0 +1,92 @@
+---
+title: Mandates
+description: How Mandate Vaults work, what a MandateSpec contains, and why we use ERC-7540 async.
+---
+
+A **Mandate** is a public investment goal: an underlying asset, a target return band, a max drawdown, an allowed venue set, and a handful of risk policies. Every Mandate is an ERC-4626 + ERC-7540 vault; depositors share-mint when they deposit, queue when they redeem.
+
+## What a MandateSpec contains
+
+```ts
+interface MandateSpec {
+  schemaVersion: 1;
+  name: string;            // "stable-yield-usdy"
+  underlying: Address;     // USDY
+  bondAsset: Address;      // USDC
+  bondMin: string;         // 1_000_000000  (1,000 USDC)
+  bondCurveK: string;      // bond_required = bondMin + k * sqrt(aum)
+  targetApyBandBps: [number, number];
+  maxDrawdownBps: number;
+  maxPositionPctBps: number;
+  maxOracleSkewBps: number;
+  maxSlippageBps: number;
+  rebalanceWindowSec: number;
+  unwindWindowSec: number;          // ERC-7540 redemption window, default 24h
+  maxOracleAgeSec: number;
+  requiredRiskBits: number;         // bitmask, see /docs/attestation
+  totalAumCap: string;              // self-audit safety net
+  perDepositorCap: string;
+  kycRequired: boolean;
+  governance: Address;
+  allowedVenues: Address[];
+  allowedAssets: Address[];
+  blockedAddresses: Address[];
+  oracleSet: Address[];             // ≥ 2 (Pyth + RedStone)
+}
+```
+
+The on-chain anchor is `mandateId = keccak256(canonical-JSON-encoding(spec))`. Mandates are immutable — to change a mandate, deploy a new vault.
+
+## Reference templates
+
+`@argus/sdk` ships with five canonical templates. Pick one or compose your own.
+
+| Template               | Asset | Band       | Max DD | Bond min |
+| ---------------------- | ----- | ---------- | ------ | -------- |
+| `stableYieldUSDY`      | USDY  | 4–7%       | 2%     | 1,000    |
+| `deltaNeutralMETH`     | mETH  | 6–9%       | 4%     | 2,500    |
+| `usdeYield`            | USDe  | 8–15%      | 3%     | 1,500    |
+| `mntAlphaHunt`         | MNT   | 15–50%     | 15%    | 5,000    |
+| `fbtcBasket`           | fBTC  | 4–12%      | 5%     | 2,500    |
+
+```ts
+import { mandate } from "@argus/sdk";
+
+const spec = mandate.stableYieldUSDY({
+  underlying: USDY,
+  bondAsset: USDC,
+  governance: ARGUS_SAFE,
+  allowedVenues: [PENDLE_PT_USDY, MERCHANT_MOE_ROUTER],
+  allowedAssets: [USDY, PT_USDY],
+  oracleSet: [PYTH, REDSTONE],
+});
+const id = mandate.mandateId(spec);
+```
+
+## Why ERC-7540 async redeem
+
+Agent positions cannot be unwound atomically — a Pendle PT-USDY position takes time to exit; a hedged perp position needs both legs unwound.
+
+- **Deposit:** synchronous (`deposit(assets, receiver)`)
+- **Redeem request:** `requestRedeem(shares, owner)` queues the request, mints a `requestId`
+- **Unwind:** keeper signals agents to free their share within `unwindWindowSec` (default 24h)
+- **Claim:** `redeem(requestId)` once unwind is complete
+- **Emergency:** `emergencyRedeem(requestId, maxSlippageBps)` permissionlessly liquidates the position via DEX at oracle ± slippage if the agent fails to unwind in time
+
+This is how withdrawal stays "one tap" in the UX while being honest about the underlying mechanics.
+
+## Bond economics
+
+Bonds are **denominated in USDC** so slash-recovery is denominated in dollars. The required bond scales with AUM:
+
+```
+bond_required(aum) = bondMin + bondCurveK * sqrt(aum)
+```
+
+Slashed bonds split:
+
+- 50% → InsurancePool
+- 25% → harmed depositors
+- 25% → burn (deflationary signal)
+
+See [ADR-0005](/docs/decisions#adr-0005) for the rationale.

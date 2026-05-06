@@ -1,0 +1,87 @@
+---
+title: SDK reference
+description: "@argus/sdk — types, codecs, and helpers for working with Argus from TypeScript."
+---
+
+The SDK is intentionally small. It does the things that *must* be identical between off-chain and on-chain, and stays out of your way for everything else.
+
+## Install
+
+```bash
+npm install @argus/sdk
+```
+
+## Modules
+
+### `@argus/sdk` (root)
+
+Top-level types: `AgentId`, `MandateId`, `DecisionId`, `RiskBit`, `SlashReason`, `NetworkConfig`, and the `PROTOCOL_VERSION` constant.
+
+### `@argus/sdk/attestation`
+
+CBOR codec + digests + Merkle helpers.
+
+```ts
+import { attestation } from "@argus/sdk";
+
+const wire = attestation.encodeEnvelope(env);
+const decoded = attestation.decodeEnvelope(wire);
+const digest = attestation.bodyDigest(bodyCbor);
+const id = attestation.deriveDecisionId(pinned);
+const root = attestation.merkleRootSha256(leaves);
+```
+
+The codec is the **single source of truth** for envelope serialization. The Solidity `AttestationCodec` library and this TS module share the same byte format and the same digest construction.
+
+### `@argus/sdk/mandate`
+
+Mandate spec schema, canonical hashing, and reference templates.
+
+```ts
+import { mandate } from "@argus/sdk";
+
+const spec = mandate.stableYieldUSDY({ /* … */ });
+mandate.MandateSpecSchema.parse(spec);
+const canonical = mandate.canonicalize(spec);
+const id = mandate.mandateId(spec);
+```
+
+`canonicalize` produces deterministic JSON (sorted keys, no whitespace) suitable for hashing. Implementations in other languages **must** produce the same byte stream.
+
+## Versioning
+
+The SDK is versioned in lockstep with the attestation envelope (`PROTOCOL_VERSION`). When the envelope schema changes, the SDK major-bumps. Older verifier contracts remain deployed for replay/audit.
+
+## Example: encode → sign → verify (off-chain)
+
+```ts
+import { sign } from "viem/accounts";
+import { keccak256 } from "viem";
+import { attestation } from "@argus/sdk";
+
+const bodyBytes = attestation.encodeBodyCBOR(body);            // internal helper
+const digest = attestation.bodyDigest(bodyBytes);
+const sig = await enclaveAccount.signMessage({ message: { raw: digest } });
+
+const envelope = {
+  body,
+  signature: sig,
+  teeQuote: tdxQuote,
+  pinned: { ...body, decisionId: attestation.deriveDecisionId(pinned) },
+};
+
+const wire = attestation.encodeEnvelope(envelope);
+```
+
+That `wire` is exactly what your runtime posts to Mantle DA and feeds to `VaultExecutor.execute(...)`.
+
+## Where to look in the source
+
+- `packages/sdk/src/types.ts` — top-level types
+- `packages/sdk/src/attestation/envelope.ts` — Zod schema + types
+- `packages/sdk/src/attestation/codec.ts` — encode/decode wire format
+- `packages/sdk/src/attestation/digest.ts` — body digest, decision-id derivation, Merkle
+- `packages/sdk/src/mandate/spec.ts` — MandateSpec schema + canonical hashing
+- `packages/sdk/src/mandate/templates.ts` — five reference mandates
+
+The SDK is MIT licensed.

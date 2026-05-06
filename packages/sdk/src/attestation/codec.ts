@@ -196,8 +196,39 @@ function encodePinned(p: PinnedFields): Uint8Array {
 }
 
 function decodePinned(bytes: Uint8Array): PinnedFields {
-  // Lazy: re-use viem decoder via dynamic import would be heavy here; pinned decode happens
-  // off-chain only for indexer/replay, so we throw if needed and add later. For round-trip
-  // tests we keep the encoder canonical.
-  throw new Error("decodePinned: not implemented; use the on-chain decoder for now");
+  const hex = toHex(bytes);
+  // viem doesn't export a direct ABI decoder for our encoding helper, so we use decodeAbiParameters
+  // lazily via dynamic import to avoid pulling it into bundles that don't need it.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { decodeAbiParameters } = require("viem") as typeof import("viem");
+  const [
+    agentId,
+    mandateId,
+    decisionId,
+    blockCommit,
+    expiresAt,
+    modelHash,
+    promptHash,
+    inputsRoot,
+    outputsRoot,
+    calldataHash,
+    venue,
+    riskCheck,
+    nonce,
+  ] = decodeAbiParameters(PINNED_ABI, hex);
+  return {
+    agentId,
+    mandateId,
+    decisionId,
+    blockCommit,
+    expiresAt,
+    modelHash,
+    promptHash,
+    inputsRoot,
+    outputsRoot,
+    calldataHash,
+    venue,
+    riskCheck,
+    nonce,
+  };
 }

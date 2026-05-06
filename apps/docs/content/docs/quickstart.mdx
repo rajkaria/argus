@@ -1,0 +1,66 @@
+---
+title: Quickstart
+description: Get the Argus monorepo running locally in five minutes.
+---
+
+## Prerequisites
+
+- [Node.js 20.10+](https://nodejs.org)
+- [pnpm 9+](https://pnpm.io)
+- [Foundry](https://book.getfoundry.sh/getting-started/installation)
+- Docker (only if you want to run the indexer's Postgres locally)
+
+## Clone & install
+
+```bash
+git clone https://github.com/rajkaria/argus.git
+cd argus
+pnpm install
+```
+
+## Build the contracts
+
+```bash
+cd packages/contracts
+forge install foundry-rs/forge-std OpenZeppelin/openzeppelin-contracts \
+  OpenZeppelin/openzeppelin-contracts-upgradeable Vectorized/solady
+forge build
+forge test
+```
+
+You should see:
+
+```
+Compiling 16 files with Solc 0.8.27
+Compiler run successful!
+```
+
+## Build the TS packages
+
+```bash
+pnpm build
+pnpm test
+pnpm typecheck
+```
+
+## Run the landing page
+
+```bash
+pnpm --filter @argus/web dev
+# open http://localhost:3000
+```
+
+## Run the docs (this site)
+
+```bash
+pnpm --filter @argus/docs dev
+# open http://localhost:3001
+```
+
+## Where to go next
+
+<Cards>
+  <Card title="Architecture" href="/docs/architecture" description="Read how the pieces fit." />
+  <Card title="Build an agent" href="/docs/agents" description="Ship your first attested agent." />
+  <Card title="ADRs" href="/docs/decisions" description="Why every load-bearing call was made." />
+</Cards>

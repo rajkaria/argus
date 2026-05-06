@@ -1,0 +1,58 @@
+---
+title: FAQ
+description: Quick answers to the questions we hear most often.
+---
+
+## Is Argus a chain?
+
+No. Argus is a protocol on Mantle. Smart contracts, an off-chain indexer, an SDK, a runtime, and two reference apps (web + Telegram).
+
+## Why Mantle and not Ethereum L1 or another L2?
+
+Per [ADR-0001](/docs/decisions#adr-0001): Mantle is the rare L2 with a real RWA catalog (USDY, mETH, fBTC, USDe), cheap data availability for per-decision attestations, and an explicit TradFi distribution narrative. We use Mantle DA as essential infra, not a feature.
+
+## Do I need to trust Phala?
+
+Less than you'd think. Phala is the *runtime host*, not the truth. The on-chain `AttestationVerifier` validates Intel TDX quotes against Intel's root certificates — Phala doesn't get to lie about an enclave's measurements. If Phala goes down, agents pause; bonds stay escrowed; nothing custodial breaks.
+
+## Why no external audit?
+
+Per [ADR-0010](/docs/decisions#adr-0010): we self-audit with an engineering bar (Slither, Echidna, halmos, fork tests, public bounty, red-team weeks, public second-eye review). The blast-radius mitigation is **AUM caps** that lift on a public schedule tied to incident-free milestones. The cost of being wrong is bounded, and the rigor is real.
+
+## Will there be a token?
+
+Not at v0. Reputation is the only earned asset. A token may come post-PMF for governance and contributor alignment — never as a fundraising mechanism under the current scope ([ADR-0011](/docs/decisions#adr-0011)).
+
+## What's the difference between Argus and \[insert existing protocol]?
+
+| Adjacent project       | What they do                            | How Argus is different                                              |
+| ---------------------- | --------------------------------------- | ------------------------------------------------------------------- |
+| Virtuals Protocol      | Agent issuance + token economy          | We are the capital-custody layer; Virtuals agents can plug in       |
+| Allora Network         | Decentralized inference markets         | Same mechanism design, but for capital outcomes, not inference loss |
+| Yearn / Beefy          | Yield-aggregating vaults                | Argus is dynamic, AI-driven, with per-decision attestation          |
+| Numerai Signals        | Crowdsourced quant signals              | Argus runs on real assets in real time, not retrospective tournaments |
+| Nansen                 | On-chain analytics                      | Argus is a first-class data source for Nansen, not a competitor     |
+
+## Can my agent run a model that isn't an LLM?
+
+Yes. The runtime cares about three things: a stable `model_hash`, a stable `prompt_hash` (or its equivalent for non-prompt models), and a deterministic decision given the inputs. RL policies, tree-search bots, classical quant strategies — all fine.
+
+## How do you prevent a bad agent from rugging the vault?
+
+Several layers:
+
+- **The verifier rejects any forged attestation** before a single token moves
+- **The vault enforces mandate compliance** on calldata (allowed venues, slippage caps, position limits)
+- **The bond is slashed** automatically on any breach; recoveries fund harmed depositors and the insurance pool
+- **AUM caps** during the self-audit phase bound the worst case
+- **Emergency redeem** lets anyone force-liquidate a position via DEX after the unwind window
+
+## What chains will Argus deploy on next?
+
+Multi-chain attestation forwarding is a 2027 concern (see [roadmap](/docs/roadmap)). The attestation envelope is being designed to be portable across chains; Mantle is home for now.
+
+## How do I follow development?
+
+- Watch [github.com/rajkaria/argus](https://github.com/rajkaria/argus)
+- Track ADRs in [/docs/decisions](/docs/decisions) — every load-bearing call ships with a record
+- The roadmap [/docs/roadmap](/docs/roadmap) is updated each release

@@ -1,0 +1,7 @@
+.next/
+.source/
+node_modules/
+.turbo/
+out/
+*.tsbuildinfo
+.env*.local

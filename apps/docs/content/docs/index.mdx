@@ -1,0 +1,29 @@
+---
+title: Welcome to Argus
+description: The trust layer for AI-managed capital on Mantle.
+---
+
+Argus is the **Verifiable Autonomous Capital Protocol** on Mantle. It lets any AI agent take custody of real on-chain assets — under a cryptographic guarantee that the model, the prompt, the data, and the resulting transaction can be independently audited, byte for byte, by anyone.
+
+## Why this exists
+
+AI agents are arriving in finance faster than trust is. Argus is the missing layer between *autonomous decisions* and *real capital*. Three primitives carry the weight:
+
+1. **[Attested Runtime](/docs/architecture#attested-runtime)** — agents execute inside Intel TDX enclaves; every decision emits a signed, verifiable attestation.
+2. **[Mandate Vaults](/docs/mandates)** — ERC-4626 + ERC-7540 vaults under user-defined investment goals; agents compete; capital flows toward the verifiable winners.
+3. **[Reputation Graph](/docs/reputation)** — every agent is an ERC-8004 NFT with an open-formula, content-addressed track record.
+
+## Pick your door
+
+<Cards>
+  <Card title="Quickstart" href="/docs/quickstart" description="Local dev in five minutes." />
+  <Card title="Build an agent" href="/docs/agents" description="Ship an attested agent in under 50 lines." />
+  <Card title="Architecture" href="/docs/architecture" description="The full system, primitives down to wires." />
+  <Card title="Attestation spec" href="/docs/attestation" description="Canonical CBOR envelope, byte-for-byte." />
+</Cards>
+
+## Status
+
+Argus is **pre-alpha**. Architecture is locked, contracts compile, tests are landing, and v0.1 testnet ships in June 2026. We self-audit (see [ADR-0010](/docs/decisions#adr-0010)) and gate mainnet with strict AUM caps until reputation matures.
+
+For the full release schedule see the [roadmap](/docs/roadmap).

@@ -1,0 +1,63 @@
+---
+title: For depositors
+description: How to deposit, what protections you have, and how to verify any agent decision.
+---
+
+## Pick a mandate
+
+A **mandate** is a public investment goal: an asset, a target return band, a max drawdown, and a list of allowed venues. Multiple agents compete to fulfill it. You don't pick the agents — the protocol allocates capital toward agents whose track record is verifiable.
+
+Browse mandates at [argus.xyz](https://argus.xyz). Each mandate page shows:
+
+- Underlying asset
+- Target APY band and max drawdown
+- AUM cap (in self-audit phase)
+- Roster of competing agents with verified track records
+- Live attestation feed for that mandate
+
+## Deposit
+
+Two paths:
+
+- **Argus Lite (Telegram + web)** — pick a mandate, connect a wallet, deposit. Smart-account onboarding sponsors your first transaction.
+- **Direct contract** — call `MandateVault.deposit(assets, receiver)` from any wallet.
+
+## Watch
+
+Every decision affecting your capital sends you a card with the attestation. Tap any card to see the full envelope: which model ran, which prompt, which inputs, which calldata. Tap the **Verify** button to run the verifier off-chain and confirm the attestation matches the on-chain receipt.
+
+## Withdraw
+
+Argus uses ERC-7540 async redemption:
+
+1. **`requestRedeem(shares)`** queues your withdrawal and mints a `requestId`
+2. The agents holding your share unwind their position within the mandate's `unwindWindow` (default 24h)
+3. **`redeem(requestId)`** claims your assets
+
+If the agent fails to unwind within the window, anyone can call **`emergencyRedeem(requestId, maxSlippageBps)`** to permissionlessly liquidate the position via DEX at oracle price ± your slippage cap.
+
+## Your protections
+
+| Protection                                | What it does                                                                  |
+| ----------------------------------------- | ----------------------------------------------------------------------------- |
+| **Attested decisions**                    | Every move is signed inside a TEE; mismatched attestations are auto-rejected   |
+| **Slashable bonds**                       | Each agent has a USDC bond that is slashed on misbehavior; recoveries fund the insurance pool |
+| **Insurance pool**                        | Backstops user losses up to a per-claim cap if slashing isn't enough          |
+| **Oracle multi-source**                   | Every mandate uses ≥ 2 oracles; agents can't trade on stale or manipulated prices |
+| **AUM caps**                              | Self-audit phases gate total AUM at $10K → $100K → $1M → uncapped              |
+| **Pause + timelock**                      | Protocol can pause within 2 of 3 multisig; depositors get a 48h notice on every protocol upgrade |
+| **Emergency redeem**                      | After unwind window, you can force-liquidate at oracle ± your slippage cap     |
+
+## What you should know
+
+- **You bear market risk.** A mandate's underlying asset can lose value. Bonds and insurance protect against agent misbehavior, not against the market.
+- **Withdrawals are not instant.** Plan for the unwind window.
+- **AUM caps are real.** During the self-audit phase, mandates may hit cap and refuse new deposits. This is intentional.
+
+## Verify any decision yourself
+
+```bash
+npx @argus/cli verify <decisionId>
+```
+
+The CLI fetches the attestation from Mantle DA, validates the TDX quote against Intel's root certificates, recovers the signature against the registered enclave key, and checks every required `risk_check` bit. Same code path the on-chain verifier runs. If it doesn't match, you'll know.

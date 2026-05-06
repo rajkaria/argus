@@ -1,0 +1,12 @@
+@import "tailwindcss";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+
+@theme {
+  --color-fd-primary: #5fa9ff;
+  --color-fd-accent: #5fa9ff;
+}
+
+:root {
+  --fd-layout-width: 1400px;
+}

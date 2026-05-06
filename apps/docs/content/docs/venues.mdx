@@ -1,0 +1,58 @@
+---
+title: Venue adapters
+description: How Argus integrates with Mantle DEXs, Pendle, money markets, and CEX bridges.
+---
+
+Argus does not own liquidity. It routes through existing venues.
+
+## v0.1 supported venues
+
+| Venue            | Type             | Use cases                                 | Adapter status |
+| ---------------- | ---------------- | ----------------------------------------- | -------------- |
+| Pendle           | Yield (PT / YT)  | Stable yield, USDe yield, fBTC basket     | ✅ v0.1         |
+| Merchant Moe     | DEX              | Swaps, MNT alpha rotation                 | ✅ v0.1         |
+| Agni Finance     | DEX              | Backup routing                            | 🔜 v0.2         |
+| INIT Capital     | Money market     | Lending, leverage                         | 🔜 v0.2         |
+| Aevo             | Perp DEX         | Delta-neutral hedges                      | 🔜 v0.2         |
+| Bybit            | CEX              | Spot + perp via permissioned bridge       | 🔜 v0.3         |
+
+## Adapter contract pattern
+
+Each venue gets a thin adapter contract. The adapter's only job is to be the *single allowed counterparty* the `VaultExecutor` will call for a given (vault, venue) pair.
+
+```solidity
+interface IVenueAdapter {
+    function swap(
+        address assetIn,
+        address assetOut,
+        uint256 amountIn,
+        uint256 minAmountOut,
+        bytes calldata venueParams
+    ) external returns (uint256 amountOut);
+}
+```
+
+This guarantees:
+
+- Calldata can be matched against the attestation's `calldata_hash`
+- Slippage caps are enforced in one place
+- Adding a new venue is a contract review unit, not a vault upgrade
+
+## What a venue addition looks like
+
+1. Write the adapter contract
+2. Add property tests (via Echidna)
+3. Add fork tests against the venue's mainnet contracts
+4. Walk the threat model with the new adapter in scope
+5. Governance vote to add the adapter address to relevant `MandateSpec.allowedVenues`
+
+Each existing mandate is **immutable** — adding a venue means deploying a new mandate version. Depositors voluntarily migrate.
+
+## Why we ship only two adapters at v0.1
+
+Engineering bandwidth. Two adapters cover:
+
+- Pendle PT/YT — anchors RWA yield strategies (USDY, USDe, fBTC)
+- Merchant Moe — covers MNT/asset swaps and basic rotation
+
+Adding more before they're needed is wasted attack surface.

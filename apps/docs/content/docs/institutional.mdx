@@ -1,0 +1,58 @@
+---
+title: For institutions
+description: Allocation through the institutional API, signed JSONL audit feed, KYC-gated mandates.
+---
+
+Argus is built so a CFO, a risk officer, and an auditor can each get exactly the artifact they need without trusting our frontend.
+
+## Allocation flow
+
+1. Pre-approve the mandates your fund will use (a list of mandate IDs)
+2. Allocate through your multi-sig: `MandateVault.deposit(assets, multiSig)`
+3. Receive an `InstitutionalReceipt` (ERC-1400 wrapper) representing your share
+4. Each night, a signed JSONL feed of every decision affecting your capital lands in your S3 bucket / SFTP / API webhook
+
+## The audit feed
+
+A nightly drop, signed with the protocol's audit-feed key:
+
+```jsonl
+{"ts":"2026-06-04T00:00:00Z","decisionId":"0x9e8b…","agentId":"42","mandateId":"0x7c3a…","model":"claude-sonnet-4-6@1234","calldata_hash":"0x5d77…","venue":"0xPendle…","amount_in":"10000000000","min_out":"9970000000","actual_out":"9974122100","attestation_cid":"bafy…","tee_quote_verified":true,"signature":"0x…"}
+```
+
+Every line is a verifiable claim. Your auditors:
+
+- Validate the line's signature against the published audit-feed key
+- Pull `attestation_cid` from Filecoin, verify TDX quote, signature, mandate compliance
+- Cross-check `actual_out` against `min_out` for slippage discipline
+
+This is the artifact that turns "trust the AI" into "trust the math."
+
+## KYC-gated mandates
+
+Mandates with `kycRequired: true` enforce a `KYC_OK` risk-check bit at the verifier. Only depositors registered via a KYC oracle (Open Check by default) can deposit. Agents trading those mandates must include the KYC-OK bit in every attestation; missing it = 100% bond slash.
+
+## Cross-check oracles
+
+For institutional mandates, `MandateSpec.oracleSet` includes Pyth + RedStone + **Chainlink as cross-check**. Any oracle disagreement beyond `maxOracleSkewBps` rejects the trade. This is a meaningful step beyond retail mandates and is required by some compliance frameworks.
+
+## Reporting tools
+
+- **Daily PDF report** — auto-generated end-of-day summary suitable for fund reporting
+- **Programmatic API** — REST + tRPC endpoints for live position / P&L / attestation queries
+- **Nansen feed integration** — Argus is a first-class data source for Nansen's institutional dashboards
+
+## Onboarding
+
+Email **institutional@argus.xyz** (TODO before mainnet) with:
+
+- Fund / entity name
+- Multi-sig address
+- KYB documentation
+- Target mandates and allocation size
+
+We respond within 5 business days. Onboarding includes a mandate review session so you can red-team our model before allocating.
+
+## Safe Harbor
+
+We commit to a 14-day disclosure window for any vulnerability that affects your custodied capital. Slashes are challengeable for 14 days; we will hold a slashed bond in escrow if you formally challenge a decision.

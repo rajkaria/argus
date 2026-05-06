@@ -1,0 +1,57 @@
+---
+title: Security policy
+description: How to report a vulnerability, our bounty tiers, and our safe-harbor commitment.
+---
+
+Argus is a self-audited protocol (see [ADR-0010](/docs/decisions#adr-0010)). We take vulnerability reports extremely seriously.
+
+## Reporting
+
+Email **security@argus.xyz** with:
+
+- Description and impact
+- Reproduction steps
+- Suggested fix (optional)
+- Whether you'd like to be credited
+
+We acknowledge within **48 hours**. We aim to publish a fix and post-mortem within 14 days for critical issues.
+
+**Do not file public issues for vulnerabilities.**
+
+## Bounty tiers
+
+Tiered, scaled to mainnet AUM phase:
+
+| Phase  | Critical    | High      | Medium    | Low      |
+| ------ | ----------- | --------- | --------- | -------- |
+| **M0** | $5,000      | $2,000    | $750      | $250     |
+| **M1** | $25,000     | $10,000   | $3,000    | $750     |
+| **M2** | $100,000    | $40,000   | $10,000   | $2,500   |
+| **GA** | $250,000    | $100,000  | $25,000   | $5,000   |
+
+Severity is decided by the Argus team using an adapted Immunefi scale, with public reasoning per claim.
+
+## Scope
+
+**In scope:**
+
+- All contracts under `packages/contracts/src/`
+- The attestation envelope spec
+- The runtime when running in TEE production mode
+- The indexer's audit-feed signing
+
+**Out of scope:**
+
+- Mock attestor (development-only)
+- Mantle DA outages
+- Phala Dstack provider outages
+- Issues already disclosed in the [threat model §3](/docs/threat-model#3-out-of-scope-acknowledged-accepted) as accepted
+
+## Safe Harbor
+
+Good-faith research is welcome. We commit not to pursue civil or criminal action against researchers who:
+
+- Make a good-faith effort to avoid privacy violations and service disruption
+- Test only on testnet, or on the M0/M1 capped mainnet with explicit approval
+- Report promptly through the channel above
+- Allow us a reasonable disclosure window
